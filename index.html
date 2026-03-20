@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Résultats du Vote en Temps Réel</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        body { font-family: sans-serif; text-align: center; padding: 20px; background-color: #f4f7f6; }
+        .container { max-width: 600px; margin: auto; background: white; padding: 20px; border-radius: 10px; shadow: 0 4px 6px rgba(0,0,0,0.1); }
+        .btn-vote { display: inline-block; margin-top: 20px; padding: 10px 20px; background: #2196F3; color: white; text-decoration: none; border-radius: 5px; }
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        <h2>Sondage Cloud Computing 2026</h2>
+        <canvas id="voteChart"></canvas>
+        <br>
+        <a href="https://docs.google.com/forms/d/e/1FAIpQLSejx4Oz0LPdPu0PhzFBlxQXVod0xUxmGwKXzpXGQ9GaFnFOiA/viewform?usp=header" class="btn-vote" target="_blank">Cliquez ici pour voter</a>
+        <p><small>Mise à jour automatique toutes les 10 secondes</small></p>
+    </div>
+
+    <script>
+        const csvUrl = 'https://docs.google.com/spreadsheets/d/e/2PACX-1vQip-3tMGOsW7XNoQ0Z41jgHwAuUoTCemljpzqSOxw1IgIFHBPlS7hmJO1ubOoS8GNbJUq0PmqquAU6/pub?gid=838499556&single=true&output=csv';
+        let myChart;
+
+        async function fetchData() {
+            try {
+                const response = await fetch(csvUrl);
+                const data = await response.text();
+                const rows = data.split('\n').slice(1); // On ignore l'en-tête
+                
+                const counts = {};
+                rows.forEach(row => {
+                    const columns = row.split(',');
+                    const choice = columns[1]; // Supposons que le choix est en 2ème colonne
+                    if (choice) {
+                        const cleanChoice = choice.trim().replace(/"/g, "");
+                        counts[cleanChoice] = (counts[cleanChoice] || 0) + 1;
+                    }
+                });
+
+                updateChart(Object.keys(counts), Object.values(counts));
+            } catch (error) {
+                console.error("Erreur lors de la récupération :", error);
+            }
+        }
+
+        function updateChart(labels, values) {
+            const ctx = document.getElementById('voteChart').getContext('2d');
+            if (myChart) { myChart.destroy(); }
+            
+            myChart = new Chart(ctx, {
+                type: 'pie',
+                data: {
+                    labels: labels,
+                    datasets: [{
+                        data: values,
+                        backgroundColor: ['#FF6384', '#36A2EB', '#FFCE56', '#4BC0C0', '#9966FF']
+                    }]
+                }
+            });
+        }
+
+        // Rafraîchir toutes les 10 secondes
+        setInterval(fetchData, 10000);
+        fetchData(); // Premier appel au chargement
+    </script>
+</body>
+</html>
